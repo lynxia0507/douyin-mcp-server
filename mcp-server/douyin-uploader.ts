@@ -1,10 +1,6 @@
 import puppeteer, { Browser, Page } from 'puppeteer';
 import fs from 'fs/promises';
 import path from 'path';
-import { fileURLToPath } from 'url';
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
 
 // 配置常量
 export const CONFIG = {
@@ -66,14 +62,16 @@ export class DouyinUploader {
   private userDataDir: string;
 
   constructor() {
-    this.cookiesPath = path.join(__dirname, '../douyin-cookies.json');
-    this.userDataDir = path.join(__dirname, '../chrome-user-data');
+    const dataDir = process.env.DOUYIN_DATA_DIR || path.join(process.cwd(), '.douyin-data');
+    this.cookiesPath = path.join(dataDir, 'cookies.json');
+    this.userDataDir = path.join(dataDir, 'chrome-user-data');
   }
 
   async login(headless: boolean = false, timeout: number = 180000): Promise<LoginResult> {
     let browser: Browser | null = null;
 
     try {
+      await fs.mkdir(path.dirname(this.cookiesPath), { recursive: true });
       browser = await this.launchBrowser(headless);
       const page = await browser.newPage();
 
@@ -101,7 +99,9 @@ export class DouyinUploader {
           const user = await this.getUserInfo(page);
 
           // 保存cookies
-          const cookies = await page.cookies();
+          // Save the whole browser context so the same login can be reused on
+          // both creator.douyin.com (publishing) and www.douyin.com (interaction).
+          const cookies = await browser.defaultBrowserContext().cookies();
           await fs.writeFile(this.cookiesPath, JSON.stringify(cookies, null, 2));
           // Restrict cookie file permissions (owner read/write only)
           await fs.chmod(this.cookiesPath, 0o600).catch(() => {});

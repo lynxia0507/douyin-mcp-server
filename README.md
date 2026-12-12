@@ -1,361 +1,118 @@
-# 抖音视频上传 Skills
+# Page Note Douyin MCP
 
-让你的 AI 助手能够自动上传视频到抖音创作者平台。支持 [OpenClaw](https://openclaw.ai)、[Claude Code](https://claude.ai/code) 等 AI 工具。
+> [!IMPORTANT]
+> ## 二次开发与开源声明
+>
+> 本项目基于 [lancelin111/douyin-mcp-server](https://github.com/lancelin111/douyin-mcp-server) 进行二次开发，原项目采用 MIT License。
+>
+> 原项目提供抖音登录、Cookie 管理及视频上传等基础能力；本项目在此基础上新增推荐流浏览、搜索、主页与作品读取、评论读取与发布、私信、视频与评论分享、语音转文字等功能。
+>
+> 本项目保留原项目版权声明与 MIT License。交互流程曾参考 [Lazily01/douyin-cli](https://github.com/Lazily01/douyin-cli) 的公开行为设计，未复制其源码；详情见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+>
+> 本项目为非官方工具，与抖音及其关联公司无隶属或授权关系。请遵守平台规则，仅操作你本人有权使用的账号和内容。
 
----
+> [!CAUTION]
+> **不要上传 `.env`、`.douyin-data/`、Cookie、浏览器配置、Bearer Token、OAuth 密码或真实隧道域名。** 这些内容可能直接暴露账号或服务权限。
 
-## 目录
+一个本地优先、基于浏览器自动化的抖音 MCP Server，支持 stdio 与 Streamable HTTP，可连接 ChatGPT 等 MCP 客户端。
 
-- [快速开始](#-快速开始)
-- [详细使用流程](#-详细使用流程)
-- [Skills 说明](#-skills-说明)
-- [命令行使用](#-命令行使用)
-- [常见问题](#-常见问题)
+## 主要功能
 
----
+- 登录检查、Cookie 元数据与本地登录态管理
+- 上传视频（默认保存草稿）
+- 搜索作品、读取主页与第 N 条作品
+- 浏览推荐流，可选返回关键帧
+- 读取、发布、回复评论
+- 点赞、收藏、关注的目标状态控制
+- 读取私信会话、发送消息
+- 读取私信中的语音转文字、视频分享、评论分享
+- 向指定会话分享作品、推荐流作品或评论，可附言
+- HTTP Bearer Token 与 OAuth 2.0 Authorization Code + PKCE
 
-## 🚀 快速开始
+完整工具说明见 [功能清单](docs/功能清单.md)。
 
-### 前置要求
+## macOS 快速安装
 
-- **Node.js 18+**：[下载地址](https://nodejs.org/)
-- **Chrome 浏览器**：用于自动化操作
-- **抖音创作者账号**：[注册地址](https://creator.douyin.com/)
+要求：macOS、Node.js 18+、npm。
 
-### 安装步骤
+1. 下载并解压 Release 安装包。
+2. 双击 `install-macos.command`，或在终端运行：
+
+   ```bash
+   chmod +x *.command scripts/*.sh
+   ./scripts/setup-macos.sh
+   ```
+
+3. 登录：
+
+   ```bash
+   ./scripts/login-macos.sh
+   ```
+
+4. 在 `.env` 中填写公网 HTTPS 根地址（不要带 `/mcp`）：
+
+   ```dotenv
+   MCP_PUBLIC_URL=https://your-domain.example
+   ```
+
+5. 启动或重启：
+
+   ```bash
+   ./scripts/start-http-macos.sh
+   ```
+
+本地地址：
+
+- 健康检查：`http://127.0.0.1:18070/health`
+- MCP：`http://127.0.0.1:18070/mcp`
+
+安装时会自动生成 Bearer Token 与 OAuth 连接密码；连接密码会复制到 macOS 剪贴板，不会打印到终端。
+
+## 更新与重启
+
+覆盖新版文件后运行：
 
 ```bash
-# 1. 克隆项目
-git clone https://github.com/lancelin111/douyin-mcp-server.git
-cd douyin-mcp-server
-
-# 2. 安装依赖并构建
-npm install && cd mcp-server && npm install && npm run build && cd ..
-
-# 3. 复制 Skill 到 OpenClaw（或 Claude Code）
-# OpenClaw:
-mkdir -p ~/.openclaw/workspace/skills/douyin && cp skills/SKILL.md ~/.openclaw/workspace/skills/douyin/
-
-# Claude Code:
-mkdir -p ~/.claude/skills/douyin && cp skills/SKILL.md ~/.claude/skills/douyin/
+chmod +x scripts/upgrade-macos.sh scripts/start-http-macos.sh
+./scripts/upgrade-macos.sh
+./scripts/start-http-macos.sh
 ```
 
-### 验证安装
+旧版缺少 OAuth 配置时，升级脚本会自动补齐并把连接密码复制到剪贴板，不会清除 `.env` 或 `.douyin-data/`。
+
+## 连接 MCP 客户端
+
+- MCP URL：`https://your-domain.example/mcp`
+- 授权时输入安装脚本生成的 OAuth 连接密码
+- 公网暴露时只转发端口 `18070`，保留 Bearer/OAuth 验证
+- 服务默认只监听 `127.0.0.1`
+
+详细步骤见 [安装与接入教程](docs/安装与接入教程.md)。
+
+## 开发与验证
 
 ```bash
-# 测试脚本是否可用
-npx tsx scripts/manage.ts info
+cd mcp-server
+npm install
+npm run build
+npm test
 ```
 
-输出 `No saved cookies found.` 表示安装成功。
+抖音网页结构变化可能导致选择器失效。主要浏览器交互集中在 `mcp-server/douyin-interactions.ts`，修改后请先在测试账号验证。
 
----
+## 开源发布建议
 
-## 📖 详细使用流程
+最清楚的方式是先 Fork 上游仓库，再把本项目文件提交到你的 Fork；GitHub 会自动保留来源关系。发布给普通用户的压缩包可放在 GitHub Releases，源码仍保留在仓库中。
 
-### 第一步：登录抖音账号
-
-首次使用必须先登录，获取并保存登录凭证。
-
-**在 OpenClaw/Claude Code 中：**
-```
-帮我登录抖音
-```
-或
-```
-/douyin
-```
-
-**命令行方式：**
-```bash
-cd douyin-mcp-server
-npx tsx scripts/login.ts
-```
-
-**流程说明：**
-1. 程序会自动打开 Chrome 浏览器
-2. 浏览器显示抖音创作者平台登录页面
-3. **你需要手动完成登录**（扫码或账号密码）
-4. 登录成功后，程序自动保存 Cookie 并关闭浏览器
-5. 终端显示 `✅ Login successful!`
-
-**登录成功输出：**
-```
-🚀 Starting Douyin login...
-   Headless: false
-   Timeout: 180000ms
-
-✅ Login successful!
-   User: 你的抖音昵称
-   Cookies saved: 25
-```
-
-> ⚠️ **注意**：Cookie 有效期约 30 天，过期后需重新登录。
-
-> 📱 **重要提示**：登录成功后，**第一次上传视频需要短信验证**。按提示输入验证码即可。完成一次验证后，之后的上传将完全自动化，无需再次验证。
-
----
-
-### 第二步：上传视频
-
-登录成功后，就可以上传视频了。
-
-**在 OpenClaw/Claude Code 中：**
-```
-上传视频 /Users/xxx/video.mp4 到抖音，标题是"我的第一个视频"，标签是"日常,生活"
-```
-
-**命令行方式：**
-```bash
-npx tsx scripts/upload.ts \
-  --video "/Users/xxx/video.mp4" \
-  --title "我的第一个视频" \
-  --description "这是视频描述" \
-  --tags "日常,生活,记录"
-```
-
-**参数说明：**
-
-| 参数 | 必需 | 说明 |
-|-----|-----|------|
-| `--video` | ✅ | 视频文件的**绝对路径** |
-| `--title` | ✅ | 视频标题（建议 10-30 字） |
-| `--description` | ❌ | 视频描述 |
-| `--tags` | ❌ | 标签，逗号分隔 |
-| `--no-publish` | ❌ | 仅保存草稿，不发布 |
-
-**上传成功输出：**
-```
-🚀 Starting Douyin upload...
-   Video: /Users/xxx/video.mp4
-   Title: 我的第一个视频
-   Tags: 日常, 生活, 记录
-   Auto-publish: true
-
-✅ Video upload and publish successful!
-   Title: 我的第一个视频
-   Status: Published
-```
-
-**遇到短信验证：**
-```
-📱 检测到短信验证页面
-✅ 已发送验证码到您的手机
-
-请输入收到的验证码：
-验证码: 123456
-
-✅ 验证码已提交
-```
-
----
-
-### 第三步：管理登录状态
-
-定期检查登录状态，避免上传时才发现 Cookie 过期。
-
-**检查登录是否有效：**
-```bash
-npx tsx scripts/manage.ts check
-```
-
-输出：
-```
-🔍 Checking login status...
-✅ Cookies are valid. Can auto-login as: 你的昵称
-```
-
-**查看 Cookie 信息：**
-```bash
-npx tsx scripts/manage.ts info
-```
-
-输出：
-```
-📋 Cookie information:
-   Count: 25
-   Created: 2024/3/16 22:30:00
-```
-
-**清除登录数据（切换账号时使用）：**
-```bash
-npx tsx scripts/manage.ts clear
-```
-
-输出：
-```
-🗑️  Clearing login data...
-✅ Cookies and browser data cleared successfully.
-```
-
----
-
-## 📦 Skills 说明
-
-本项目提供一个统一的 Skill，符合 [Agent Skills](https://agentskills.io) 开放标准。
-
-**Skill 名称**：`douyin`
-
-**触发方式**：`/douyin` 或自然语言如 "登录抖音"、"上传视频到抖音"、"检查抖音登录状态"
-
-**功能**：
-- 登录抖音账号并保存凭证
-- 上传视频到抖音（支持标题、描述、标签）
-- 管理登录状态（检查、查看、清除）
-
-### Skills 目录结构
-
-```
-skills/
-└── SKILL.md      # 统一的技能定义文件
-```
-
-### 安装到不同平台
-
-**OpenClaw：**
-```bash
-cp skills/SKILL.md ~/.openclaw/workspace/skills/douyin/SKILL.md
-# 然后在 OpenClaw 中输入: refresh skills
-```
-
-**Claude Code：**
-```bash
-mkdir -p ~/.claude/skills/douyin && cp skills/SKILL.md ~/.claude/skills/douyin/
-```
-
-**其他支持 Agent Skills 的工具：**
-按照各工具的 Skills 安装方式，将 `skills/SKILL.md` 复制到相应位置。
-
----
-
-## 🖥️ 命令行使用
-
-不依赖 AI 工具，直接通过命令行使用。
-
-### 登录
+发布前务必再次执行：
 
 ```bash
-npx tsx scripts/login.ts [选项]
+git status --ignored
+git grep -nE 'MCP_BEARER_TOKEN=.+|MCP_OAUTH_PASSWORD=.+|sessionid|ttwid|passport_csrf_token'
 ```
 
-| 选项 | 说明 |
-|-----|------|
-| `--headless` | 无头模式（登录时不要用） |
-| `--timeout <ms>` | 超时时间，默认 180000 |
+若第二条命令命中真实值，不要推送。
 
-### 上传
+## 许可与来源
 
-```bash
-npx tsx scripts/upload.ts --video <路径> --title <标题> [选项]
-```
-
-| 选项 | 说明 |
-|-----|------|
-| `--video` | 视频文件路径（必需） |
-| `--title` | 视频标题（必需） |
-| `--description` | 视频描述 |
-| `--tags` | 标签，逗号分隔 |
-| `--headless` | 无头模式 |
-| `--no-publish` | 仅保存草稿 |
-
-### 管理
-
-```bash
-npx tsx scripts/manage.ts <命令>
-```
-
-| 命令 | 说明 |
-|-----|------|
-| `check` | 检查登录状态 |
-| `info` | 查看 Cookie 信息 |
-| `clear` | 清除登录数据 |
-
----
-
-## ❓ 常见问题
-
-### Q: 浏览器启动失败？
-
-```bash
-# 重新安装 Chrome
-npx puppeteer browsers install chrome
-```
-
-### Q: 提示 "Login expired"？
-
-Cookie 已过期，需要重新登录：
-
-```bash
-npx tsx scripts/manage.ts clear
-npx tsx scripts/login.ts
-```
-
-### Q: 上传卡住不动？
-
-1. 检查网络连接
-2. 大文件需要较长时间，请耐心等待
-3. 不使用 `--headless`，观察浏览器状态
-
-### Q: 视频上传成功但显示"审核中"？
-
-这是正常情况，抖音会对视频进行审核，通常几分钟到几小时不等。
-
-### Q: 如何切换抖音账号？
-
-```bash
-# 1. 清除当前登录
-npx tsx scripts/manage.ts clear
-
-# 2. 重新登录新账号
-npx tsx scripts/login.ts
-```
-
-### Q: 支持哪些视频格式？
-
-- **推荐**：MP4
-- **支持**：MOV、AVI
-- **分辨率**：1080x1920（竖屏）或 1920x1080（横屏）
-- **时长**：15 秒 - 5 分钟
-- **大小**：建议不超过 500MB
-
----
-
-## 📁 项目结构
-
-```
-douyin-mcp-server/
-├── skills/                     # Agent Skills 定义
-│   └── SKILL.md                # 统一的技能定义文件
-├── scripts/                    # CLI 脚本
-│   ├── login.ts
-│   ├── upload.ts
-│   └── manage.ts
-├── mcp-server/                 # 核心代码
-│   ├── douyin-uploader.ts      # 自动化逻辑
-│   ├── index.ts                # MCP 服务器入口
-│   └── __tests__/              # 单元测试
-├── install.sh                  # 一键安装脚本
-└── README.md
-```
-
----
-
-## ⚠️ 注意事项
-
-1. **账号安全**：请勿在公共环境使用，保护好 Cookie 文件
-2. **使用规范**：遵守抖音平台规则，不要频繁发布或发布违规内容
-3. **Cookie 有效期**：约 30 天，定期检查并重新登录
-
----
-
-## 📄 许可证
-
-MIT License
-
----
-
-## 🔗 相关链接
-
-- [OpenClaw](https://openclaw.ai) - AI 助手平台
-- [Agent Skills 标准](https://agentskills.io) - 开放标准规范
-- [抖音创作者平台](https://creator.douyin.com/) - 抖音官方
+本项目沿用上游 MIT License，详见 [LICENSE](LICENSE) 与 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。原始上游说明保存在 [README-UPSTREAM.md](README-UPSTREAM.md)。

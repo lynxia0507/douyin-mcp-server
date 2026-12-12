@@ -20,7 +20,7 @@ function parseArgs(args: string[]): UploadArgs {
     video: '',
     title: '',
     headless: false,
-    autoPublish: true,
+    autoPublish: false,
   };
 
   for (let i = 0; i < args.length; i++) {
@@ -58,8 +58,8 @@ function parseArgs(args: string[]): UploadArgs {
       case '--headless':
         result.headless = true;
         break;
-      case '--no-publish':
-        result.autoPublish = false;
+      case '--publish':
+        result.autoPublish = true;
         break;
     }
   }
@@ -79,7 +79,7 @@ Optional:
   --description, -d <text> Video description
   --tags <tag1,tag2>       Comma-separated tags
   --headless               Run browser in headless mode
-  --no-publish             Save as draft instead of publishing
+  --publish                Publish immediately instead of saving as a draft
 
 Example:
   npx tsx scripts/upload.ts --video "./video.mp4" --title "My Video" --tags "fun,daily"

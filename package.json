@@ -1,9 +1,9 @@
 {
-  "name": "douyin-mcp-server",
-  "version": "2.0.0",
-  "description": "Douyin MCP Server for automated video uploads",
+  "name": "page-note-douyin-mcp",
+  "version": "2.9.35",
+  "description": "Local-first Douyin MCP server with browsing, messaging, sharing, comments, and uploads",
   "type": "module",
-  "main": "mcp-server/dist/index.js",
+  "main": "mcp-server/dist/mcp-server/index.js",
   "scripts": {
     "build": "cd mcp-server && npm run build",
     "start": "cd mcp-server && npm start",

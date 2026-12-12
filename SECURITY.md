@@ -12,7 +12,7 @@
 If you discover a security vulnerability in this project, please report it responsibly:
 
 1. **Do NOT** open a public GitHub issue for security vulnerabilities
-2. Send an email to the maintainers with details of the vulnerability
+2. Use GitHub Security Advisories for the repository, or contact the maintainers privately
 3. Include steps to reproduce the issue
 4. Allow reasonable time for the maintainers to respond and fix the issue
 
@@ -22,7 +22,7 @@ If you discover a security vulnerability in this project, please report it respo
 
 This project stores Douyin login cookies locally. Please follow these guidelines:
 
-- **Never share** `douyin-cookies.json` file
+- **Never share** `.env`, `.douyin-data/`, `douyin-cookies.json`, browser profiles, OAuth passwords, or bearer tokens
 - **Never commit** cookie files to version control
 - Store cookie files in a secure location with appropriate permissions
 - Regularly rotate your login credentials
